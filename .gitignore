@@ -1,0 +1,7 @@
+node_modules/
+.superpowers/
+.env
+
+# Never commit service-account keys
+keys/
+*.key.json

@@ -1,0 +1,33 @@
+{
+  "name": "google-insights",
+  "version": "1.0.0",
+  "description": "MCP server for Google Search Console, GA4 and Tag Manager via service-account keys",
+  "scripts": {
+    "test": "node --test",
+    "doctor": "node scripts/doctor.js",
+    "start": "node src/server.js"
+  },
+  "keywords": [
+    "mcp",
+    "claude-code",
+    "google-search-console",
+    "ga4",
+    "google-tag-manager",
+    "seo"
+  ],
+  "author": "Alessandro Locatelli",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "google-auth-library": "^11.3.4",
+    "zod": "^4.6.7"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aleloca/google-insights.git"
+  }
+}

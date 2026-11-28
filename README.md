@@ -76,3 +76,5 @@ In `~/.claude/settings.json`, allow only the 10 read tools so writes keep prompt
 ## License
 
 MIT, see [LICENSE](LICENSE).
+
+[![M8ven Score](https://m8ven.ai/badge/mcp/aleloca-google-insights-6hs5q0?v=090ca8e410ab45eb8ea33a2ae54a3a85)](https://m8ven.ai/mcp/aleloca-google-insights-6hs5q0?s=readme)

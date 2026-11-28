@@ -28,9 +28,30 @@ test('lists all 16 tools with correct hints', async () => {
   assert.equal(tools.length, 16);
   assert.deepEqual(tools.map((t) => t.name).sort(), [...READ, ...WRITE].sort());
   for (const t of tools) {
-    if (WRITE.includes(t.name)) assert.equal(t.annotations.destructiveHint, true, t.name);
-    else assert.equal(t.annotations.readOnlyHint, true, t.name);
+    for (const h of ['readOnlyHint', 'destructiveHint', 'idempotentHint', 'openWorldHint']) {
+      assert.equal(typeof t.annotations[h], 'boolean', `${t.name}.${h}`);
+    }
+    assert.equal(t.annotations.readOnlyHint, READ.includes(t.name), t.name);
+    if (READ.includes(t.name)) assert.equal(t.annotations.destructiveHint, false, t.name);
     assert.ok(t.description);
+  }
+});
+
+test('write tools declare the expected hints', async () => {
+  const { tools } = await (await connect()).listTools();
+  const by = Object.fromEntries(tools.map((t) => [t.name, t.annotations]));
+  const expect = {
+    gsc_submit_sitemap: [false, true],
+    ga4_create_key_event: [false, false],
+    ga4_create_custom_dimension: [false, false],
+    gtm_upsert: [true, false],
+    gtm_publish: [true, false],
+    gtm_discard_workspace: [true, true],
+  };
+  for (const [name, [destructive, idempotent]] of Object.entries(expect)) {
+    assert.equal(by[name].destructiveHint, destructive, `${name}.destructiveHint`);
+    assert.equal(by[name].idempotentHint, idempotent, `${name}.idempotentHint`);
+    assert.equal(by[name].openWorldHint, false, `${name}.openWorldHint`);
   }
 });
 

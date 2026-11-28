@@ -60,8 +60,16 @@ export function buildServer({ clients, confirm, discoverFn = discover, now } = {
       }
     });
   };
-  const RO = { readOnlyHint: true };
-  const W = { destructiveHint: true };
+  // All four MCP hints are explicit. openWorldHint is false: tools only touch the
+  // Google properties the configured keys can access.
+  const hints = (readOnlyHint, destructiveHint, idempotentHint) => ({
+    readOnlyHint, destructiveHint, idempotentHint, openWorldHint: false,
+  });
+  const RO = hints(true, false, true);
+  const ADD = hints(false, false, false); // additive create, not idempotent
+  const IDEM = hints(false, false, true); // additive, repeatable
+  const DESTR = hints(false, true, false); // overwrites or changes live state
+  const DESTR_IDEM = hints(false, true, true); // deletes; repeating is a no-op
   const flow = ' Two-step: the first call (no confirmToken) only returns a preview and a confirmToken; show it to the user, then repeat the same arguments plus confirmToken to execute.';
 
   reg('discover', 'List every key with the GSC sites, GA4 properties and GTM containers it can see (use refresh to rerun discovery).',
@@ -100,25 +108,25 @@ export function buildServer({ clients, confirm, discoverFn = discover, now } = {
     RO, (a) => gtmList(ctx, a));
 
   reg('gsc_submit_sitemap', `Submit a sitemap to a Search Console property.${flow}`,
-    { ...gscT, feedpath: z.string(), confirmToken: token }, W, (a) => gscSubmitSitemap(ctx, a));
+    { ...gscT, feedpath: z.string(), confirmToken: token }, IDEM, (a) => gscSubmitSitemap(ctx, a));
   reg('ga4_create_key_event', `Create a GA4 key event.${flow}`,
     { ...ga4T, eventName: z.string(), countingMethod: z.enum(['ONCE_PER_EVENT', 'ONCE_PER_SESSION']).optional(), confirmToken: token },
-    W, (a) => ga4CreateKeyEvent(ctx, a));
+    ADD, (a) => ga4CreateKeyEvent(ctx, a));
   reg('ga4_create_custom_dimension', `Create a GA4 custom dimension.${flow}`, {
     ...ga4T, parameterName: z.string(), displayName: z.string(),
     scope: z.enum(['EVENT', 'USER', 'ITEM']).optional(), description: z.string().optional(), confirmToken: token,
-  }, W, (a) => ga4CreateCustomDimension(ctx, a));
+  }, ADD, (a) => ga4CreateCustomDimension(ctx, a));
   reg('gtm_upsert', `Create or update a GTM tag, trigger or variable in a dedicated claude-<date>-<slug> workspace (never published).${flow}`, {
     ...gtmT, kind: z.enum(['tag', 'trigger', 'variable']), body: z.record(z.string(), z.any()),
     id: z.string().optional().describe('Numeric entity id to update; with workspace it edits in place, with workspaceSlug it is copied into a new claude- workspace'),
     workspace: ws.optional(), workspaceSlug: z.string().optional().describe('Slug for a new workspace when workspace is not given'),
     confirmToken: token,
-  }, W, (a) => gtmUpsert(ctx, a));
+  }, DESTR, (a) => gtmUpsert(ctx, a));
   reg('gtm_publish', `Sync, version and publish a claude-* GTM workspace live.${flow}`, {
     ...gtmT, workspace: ws, versionName: z.string(), notes: z.string().optional(), confirmToken: token,
-  }, W, (a) => gtmPublish(ctx, a));
+  }, DESTR, (a) => gtmPublish(ctx, a));
   reg('gtm_discard_workspace', `Delete a claude-* GTM workspace and its unpublished changes.${flow}`,
-    { ...gtmT, workspace: ws, confirmToken: token }, W, (a) => gtmDiscardWorkspace(ctx, a));
+    { ...gtmT, workspace: ws, confirmToken: token }, DESTR_IDEM, (a) => gtmDiscardWorkspace(ctx, a));
 
   return server;
 }
